@@ -403,7 +403,8 @@ const FAMILIES = buildFamilies();
 // ════════════════════════════════════════════════════════════════════════
 
 const scoreAnks = (data, role='open') => {
-  const cacheKey = `anks-${role}-${data.length}`;
+  const tailKey = data.slice(-20).map(d => d.open + d.jodi + d.close).join('|');
+  const cacheKey = `anks-${role}-${data.length}-${tailKey}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
@@ -445,22 +446,33 @@ const scoreAnks = (data, role='open') => {
   const tRowSum     = smoothedRow.reduce((a,b) => a+b, 0);
   const tScore      = smoothedRow.map(v => v / tRowSum * 100);
 
-  let crossScore = Array(10).fill(0);
-  if (role === 'close') {
-    const lastOA   = getAnk(data[n-1].open);
-    const recCross = data.slice(-100);
-    const crossCts = Array(10).fill(0);
-    const nCross   = recCross.length;
-    const lamCross = 0.02;
-    recCross.forEach((d, i) => {
-      if (getAnk(d.open) !== lastOA) return;
-      const w = Math.exp(-lamCross * (nCross - 1 - i));
-      crossCts[getAnk(d.close)] += w;
+  const sourceRole = role === 'close' ? 'open' : 'close';
+  const targetRole = role;
+  const lastSource = getAnk(data[n-1][sourceRole]);
+  const recCross = data.slice(-100);
+  const crossCts = Array(10).fill(0);
+  const nCross = recCross.length;
+  const lamCross = 0.02;
+  recCross.forEach((d, i) => {
+    if (getAnk(d[sourceRole]) !== lastSource) return;
+    const w = Math.exp(-lamCross * (nCross - 1 - i));
+    crossCts[getAnk(d[targetRole])] += w;
+  });
+  const smoothedCross = crossCts.map(v => v + 0.5);
+  const cSum = smoothedCross.reduce((a,b) => a+b, 0);
+  const crossScore = smoothedCross.map(v => v / cSum * 100);
+
+  const lastDay = data[n-1].day;
+  const dayCts = Array(10).fill(0);
+  if (lastDay !== null && lastDay !== undefined) {
+    data.forEach((d, i) => {
+      if (d.day !== lastDay) return;
+      const w = Math.exp(-0.015 * (n - 1 - i));
+      dayCts[getAnk(d[role])] += w;
     });
-    const smoothedCross = crossCts.map(v => v + 0.5);
-    const cSum          = smoothedCross.reduce((a,b) => a+b, 0);
-    crossScore = smoothedCross.map(v => v / cSum * 100);
   }
+  const maxDay = Math.max(...dayCts, 1);
+  const dayScore = dayCts.map(v => v / maxDay * 100);
 
   const anks = Array.from({length:10}, (_,a) => {
     const momentum = freqRec[a] / maxFRec * momW;
@@ -468,11 +480,12 @@ const scoreAnks = (data, role='open') => {
     const due      = gapRaw[a] * gapMult;
     const markov   = tScore[a] * 0.20;
     const cross    = crossScore[a] * 0.10;
+    const weekday  = dayScore[a] * 0.10;
     const repeatBonus = (role === 'open' && a === lastAnk) ? REPEAT_BOOST : 0;
     return {
       ank: a,
-      score: momentum + longFreq + due + markov + cross + repeatBonus,
-      momentum, longFreq, due, markov, cross, repeatBonus
+      score: momentum + longFreq + due + markov + cross + weekday + repeatBonus,
+      momentum, longFreq, due, markov, cross, weekday, repeatBonus
     };
   }).sort((a,b) => b.score - a.score);
 
@@ -482,7 +495,8 @@ const scoreAnks = (data, role='open') => {
 };
 
 const scoreJodis = (data, openRanks, closeRanks) => {
-  const cacheKey = `jodis-${data.length}-${openRanks.map(a=>a.ank).join(',')}-${closeRanks.map(a=>a.ank).join(',')}`;
+  const tailKey = data.slice(-20).map(d => d.open + d.jodi + d.close).join('|');
+  const cacheKey = `jodis-${data.length}-${tailKey}-${openRanks.map(a=>a.ank).join(',')}-${closeRanks.map(a=>a.ank).join(',')}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
@@ -561,7 +575,8 @@ const scoreJodis = (data, openRanks, closeRanks) => {
 };
 
 const scorePattis = (data, allowedAnks, role, boostSet=[]) => {
-  const cacheKey = `pattis-${role}-${data.length}-${allowedAnks.join(',')}-${[...boostSet].sort().join(',')}`;
+  const tailKey = data.slice(-20).map(d => d.open + d.jodi + d.close).join('|');
+  const cacheKey = `pattis-${role}-${data.length}-${tailKey}-${allowedAnks.join(',')}-${[...boostSet].sort().join(',')}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
@@ -712,7 +727,7 @@ const buildAnkTiersWithMargins = (sortedAnks, marginThreshold = 5, strongScoreTh
       ank: curr.ank, score: curr.score, rank: i + 1,
       marginToNext: curr.score - next.score,
       components: { momentum: curr.momentum, longFreq: curr.longFreq, due: curr.due,
-                    markov: curr.markov, cross: curr.cross, repeatBonus: curr.repeatBonus }
+                    markov: curr.markov, cross: curr.cross, weekday: curr.weekday, repeatBonus: curr.repeatBonus }
     });
   }
   const margin12 = margins.length > 1 ? margins[0].marginToNext : 0;
@@ -1828,4 +1843,4 @@ rl.question('How many draws to use? ', answer => {
       printBacktest(result);
     });
   });
-});
+});
