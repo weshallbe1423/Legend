@@ -115,7 +115,7 @@ Object.entries(JODI_COUNT_CHART).forEach(([c, m]) => m.forEach(j => JODI_TO_COUN
 // ════════════════════════════════════════════════════════════════════════
 //  CONSTANTS
 // ════════════════════════════════════════════════════════════════════════
-const REPEAT_BOOST = 60;
+const REPEAT_BOOST = 30;
 const ANK_STRONG_THRESHOLD = 50;
 const DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const isStrongTier = t => t === 'STRONG' || t === 'STRONG_BORDERLINE';
@@ -480,7 +480,7 @@ const scoreAnks = (data, role='open') => {
     const due      = gapRaw[a] * gapMult;
     const markov   = tScore[a] * 0.20;
     const cross    = crossScore[a] * 0.10;
-    const weekday  = dayScore[a] * 0.10;
+    const weekday  = dayScore[a] * (role === 'close' ? 0.10 : 0);
     const repeatBonus = (role === 'open' && a === lastAnk) ? REPEAT_BOOST : 0;
     return {
       ank: a,
@@ -1557,7 +1557,7 @@ const run = (filePath, daysLimit) => {
   console.log(LINE);
   console.log('  LEGEND  ' + SYMBOLS.strongStar + ' strong ank   ' + SYMBOLS.doubleStar + ' confirmed both sides   ' +
               SYMBOLS.repeatArrow + ' repeat   ' + SYMBOLS.bridgeArrow + ' bridge   ' + SYMBOLS.fromJodi + ' from jodi');
-  console.log('  SIGNAL: REPEAT_BOOST=' + REPEAT_BOOST + ' (open-ank repeat, validated 13.7% vs 10%, n=2107)');
+  console.log('  SIGNAL: REPEAT_BOOST=' + REPEAT_BOOST + ' (reduced open-ank repeat weighting)');
   console.log('  SIGNAL: ANK_STRONG_THRESHOLD=' + ANK_STRONG_THRESHOLD + ' (top-anks below this demoted)');
   console.log('  SIGNAL: cut-of-STRONG inherits STRONG (CUT_MAP 0↔5, 1↔6, 2↔7, 3↔8, 4↔9)');
 
