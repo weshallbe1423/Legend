@@ -1291,24 +1291,18 @@ const run = (filePath, daysLimit) => {
       console.log('          ' + (idx + 1) + '. ' + p.patti + ' (ank=' + p.ank + ', score=' + p.score.toFixed(1) + getRepeatIndicator(p.repeatScore) + ')' + repeatTag(p.patti, closeRepeatLookup) + '  [' + tier + ']');
     });
 
-    const displayPanelList = (label, panels, tierMap, repeatLookup) => {
-      console.log('\n     ' + label + ' (' + panels.length + '):');
-      if (panels.length === 0) {
-        console.log('       No panels');
-        return;
-      }
-      panels.forEach((p, idx) => {
-        const tier = tierMap[p.ank] || 'NORMAL';
-        console.log('       ' + (idx + 1) + '. ' + p.patti + ' (ank=' + p.ank + ', score=' + p.score.toFixed(1) + ')' +
-          getRepeatIndicator(p.repeatScore) + repeatTag(p.patti, repeatLookup) + '  [' + tier + ']');
+    const displayTopPanelsTable = (label, panels) => {
+      console.log('\n     ' + label);
+      console.log('     Ank | Panels');
+      console.log('     ----|-------');
+      panels.slice(0, 4).forEach(p => {
+        console.log('     ' + String(p.ank).padEnd(3) + ' | ' + p.patti);
       });
     };
 
-    console.log('\n  📋 ALL PANELS BY ROLE:');
-    displayPanelList('All Open Panels', openFinalAll, openAnkTier, openRepeatLookup);
-    displayPanelList('All Close Panels', closeFinalAll, closeAnkTier, closeRepeatLookup);
-    displayPanelList('Strong Open Panels', openStrongPattis, openAnkTier, openRepeatLookup);
-    displayPanelList('Strong Close Panels', closeStrongPattis, closeAnkTier, closeRepeatLookup);
+    console.log('\n  📋 TOP 4 PANELS:');
+    displayTopPanelsTable('Open', openFinalAll);
+    displayTopPanelsTable('Close', closeFinalAll);
 
     if (openCPRepeats.length > 0 || closeCPRepeats.length > 0) {
       console.log('\n  CP REPEATS:');
