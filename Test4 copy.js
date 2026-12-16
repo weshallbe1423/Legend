@@ -1295,14 +1295,15 @@ const run = (filePath, daysLimit) => {
       console.log('\n     ' + label);
       console.log('     Ank | Panels');
       console.log('     ----|-------');
-      panels.slice(0, 4).forEach(p => {
-        console.log('     ' + String(p.ank).padEnd(3) + ' | ' + p.patti);
+      allAnks.forEach(ank => {
+        const topPanels = panels.filter(p => p.ank === ank).slice(0, 4).map(p => p.patti);
+        console.log('     ' + String(ank).padEnd(3) + ' | ' + (topPanels.join(', ') || 'None'));
       });
     };
 
-    console.log('\n  📋 TOP 4 PANELS:');
-    displayTopPanelsTable('Open', openFinalAll);
-    displayTopPanelsTable('Close', closeFinalAll);
+    console.log('\n  📋 TOP 4 PANELS PER ANK:');
+    displayTopPanelsTable('Open', openPattisFull);
+    displayTopPanelsTable('Close', closePattisFull);
 
     if (openCPRepeats.length > 0 || closeCPRepeats.length > 0) {
       console.log('\n  CP REPEATS:');
