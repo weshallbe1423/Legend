@@ -1291,19 +1291,19 @@ const run = (filePath, daysLimit) => {
       console.log('          ' + (idx + 1) + '. ' + p.patti + ' (ank=' + p.ank + ', score=' + p.score.toFixed(1) + getRepeatIndicator(p.repeatScore) + ')' + repeatTag(p.patti, closeRepeatLookup) + '  [' + tier + ']');
     });
 
-    const displayTopPanelsTable = (label, panels) => {
+    const displayTopPanelsTable = (label, anks, panels) => {
       console.log('\n     ' + label);
       console.log('     Ank | Panels');
       console.log('     ----|-------');
-      allAnks.forEach(ank => {
+      anks.forEach(({ ank }) => {
         const topPanels = panels.filter(p => p.ank === ank).slice(0, 4).map(p => p.patti);
         console.log('     ' + String(ank).padEnd(3) + ' | ' + (topPanels.join(', ') || 'None'));
       });
     };
 
-    console.log('\n  📋 TOP 4 PANELS PER ANK:');
-    displayTopPanelsTable('Open', openPattisFull);
-    displayTopPanelsTable('Close', closePattisFull);
+    console.log('\n  📋 TOP 4 PANELS FOR TOP ANKS:');
+    displayTopPanelsTable('Open', rebuiltPanels.openAnks.slice(0, 5), openPattisFull);
+    displayTopPanelsTable('Close', rebuiltPanels.closeAnks.slice(0, 5), closePattisFull);
 
     if (openCPRepeats.length > 0 || closeCPRepeats.length > 0) {
       console.log('\n  CP REPEATS:');
