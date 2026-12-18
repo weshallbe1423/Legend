@@ -773,13 +773,11 @@ const predictJodisFromPanels = (data, openPattis, closePattis, topOpenAnks, topC
   results.sort((a, b) => b.score - a.score);
 
   // ★ FIXED DIVERSITY GUARD
-  // Old code used Set + filter() which returned at most 1 element, so `count < 2`
-  // was always true and the guard never fired. Now uses Map + real counts.
-  // Logic: allow candidate only if ALL three diversity slots have room (<2 used each),
-  // OR it overrides via high score / both-match.
-   // ★ THREE-PASS SELECTION
-  //   Pass 1: strict diversity (<2 per digit) OR very high score (>55). This is
-  //           the primary signal — trust it.
+  // Old code used Set + filter() and duplicated digit-like values incorrectly.
+  // Now uses per-digit/farak counts and keeps strict, soft, and fallback passes separate.
+  // ★ THREE-PASS SELECTION
+  //   Pass 1: strict diversity (<2 per open digit, close digit, and farak).
+  //           This is the primary signal — trust it.
   //   Pass 2: soft cap (<3 per digit), fill remaining slots by score. Prevents
   //           the 4th/5th copy of the same digit.
   //   Pass 3: no diversity (only fires if passes 1+2 can't fill 10 — rare).
@@ -804,7 +802,7 @@ const predictJodisFromPanels = (data, openPattis, closePattis, topOpenAnks, topC
     if (selected.length >= 10) break;
     const { oc, cc, fc } = countsOf(r);
     const diverse = oc < 2 && cc < 2 && fc < 2;
-    if (diverse || r.score > 55) {
+    if (diverse) {
       selected.push(r);
       bump(r);
     }
@@ -1292,6 +1290,20 @@ const run = (filePath, daysLimit) => {
       const tier = closeAnkTier[p.ank] || 'NORMAL';
       console.log('          ' + (idx + 1) + '. ' + p.patti + ' (ank=' + p.ank + ', score=' + p.score.toFixed(1) + getRepeatIndicator(p.repeatScore) + ')' + repeatTag(p.patti, closeRepeatLookup) + '  [' + tier + ']');
     });
+
+    const displayTopPanelsTable = (label, anks, panels) => {
+      console.log('\n     ' + label);
+      console.log('     Ank | Panels');
+      console.log('     ----|-------');
+      anks.forEach(({ ank }) => {
+        const topPanels = panels.filter(p => p.ank === ank).slice(0, 4).map(p => p.patti);
+        console.log('     ' + String(ank).padEnd(3) + ' | ' + (topPanels.join(', ') || 'None'));
+      });
+    };
+
+    console.log('\n  📋 TOP 4 PANELS FOR TOP ANKS:');
+    displayTopPanelsTable('Open', rebuiltPanels.openAnks.slice(0, 5), openPattisFull);
+    displayTopPanelsTable('Close', rebuiltPanels.closeAnks.slice(0, 5), closePattisFull);
 
     if (openCPRepeats.length > 0 || closeCPRepeats.length > 0) {
       console.log('\n  CP REPEATS:');
