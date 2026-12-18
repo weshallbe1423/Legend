@@ -1257,26 +1257,6 @@ const run = (filePath, daysLimit) => {
       console.log('       ' + (i + 1) + '. Ank ' + a.ank + '  score ' + a.score.toFixed(1) + '  [' + closeAnkTier[a.ank] + ']' + inherited);
     });
 
-    const strongestOpenAnk = rebuiltPanels.openAnks[0]?.ank;
-    const strongestCloseAnk = rebuiltPanels.closeAnks[0]?.ank;
-    const strongestOpenPanel =
-      openFinalAll.find(p => p.ank === strongestOpenAnk) ||
-      openFinalAll[0] ||
-      null;
-    const strongestClosePanel =
-      closeFinalAll.find(p => p.ank === strongestCloseAnk) ||
-      closeFinalAll[0] ||
-      null;
-
-    console.log('\n  ⭐ STRONGEST GUESS:');
-    console.log('     Open Ank   : ' + (strongestOpenAnk !== undefined ? strongestOpenAnk : '-'));
-    console.log('     Open Panel : ' + (strongestOpenPanel ? strongestOpenPanel.patti : '-'));
-    console.log('     Close Ank  : ' + (strongestCloseAnk !== undefined ? strongestCloseAnk : '-'));
-    console.log('     Close Panel: ' + (strongestClosePanel ? strongestClosePanel.patti : '-'));
-    if (strongestOpenPanel && strongestClosePanel) {
-      console.log('     Strongest Combo: ' + strongestOpenPanel.patti + '-' + strongestClosePanel.patti);
-    }
-
     console.log('\n  🎯 TOP 10 JODIS:');
     finalTop10.forEach((j, idx) => {
       const indicator = j.validated ? ' ✅' : '';
