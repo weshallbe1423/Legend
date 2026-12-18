@@ -939,8 +939,9 @@ const parse = (html) => {
   }
   const data = [];
   for (const row of (html.match(/<tr[^>]*>([\s\S]*?)<\/tr>/g) || [])) {
-    const tds = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => m[1].replace(/<[^>]+>/g, '').trim());
-    const start = /\d{2}\/\d{2}\/\d{4}/.test(tds[0]) ? 1 : 0;
+    const tds = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)]
+      .map(m => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, '').trim());
+    const start = tds.length % 3 === 1 ? 1 : 0;
     for (let i = start; i + 2 < tds.length; i += 3) {
       const [o, j, c] = [tds[i], tds[i + 1], tds[i + 2]];
       if (/^\d{3}$/.test(o) && /^\d{2}$/.test(j) && /^\d{3}$/.test(c))
@@ -1255,6 +1256,26 @@ const run = (filePath, daysLimit) => {
       const inherited = (closeAnkTier[a.ank] === 'STRONG' && i >= 2) ? ' (inherited)' : '';
       console.log('       ' + (i + 1) + '. Ank ' + a.ank + '  score ' + a.score.toFixed(1) + '  [' + closeAnkTier[a.ank] + ']' + inherited);
     });
+
+    const strongestOpenAnk = rebuiltPanels.openAnks[0]?.ank;
+    const strongestCloseAnk = rebuiltPanels.closeAnks[0]?.ank;
+    const strongestOpenPanel =
+      openFinalAll.find(p => p.ank === strongestOpenAnk) ||
+      openFinalAll[0] ||
+      null;
+    const strongestClosePanel =
+      closeFinalAll.find(p => p.ank === strongestCloseAnk) ||
+      closeFinalAll[0] ||
+      null;
+
+    console.log('\n  ⭐ STRONGEST GUESS:');
+    console.log('     Open Ank   : ' + (strongestOpenAnk !== undefined ? strongestOpenAnk : '-'));
+    console.log('     Open Panel : ' + (strongestOpenPanel ? strongestOpenPanel.patti : '-'));
+    console.log('     Close Ank  : ' + (strongestCloseAnk !== undefined ? strongestCloseAnk : '-'));
+    console.log('     Close Panel: ' + (strongestClosePanel ? strongestClosePanel.patti : '-'));
+    if (strongestOpenPanel && strongestClosePanel) {
+      console.log('     Strongest Combo: ' + strongestOpenPanel.patti + '-' + strongestClosePanel.patti);
+    }
 
     console.log('\n  🎯 TOP 10 JODIS:');
     finalTop10.forEach((j, idx) => {
