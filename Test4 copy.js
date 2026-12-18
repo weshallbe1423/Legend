@@ -939,8 +939,10 @@ const parse = (html) => {
   }
   const data = [];
   for (const row of (html.match(/<tr[^>]*>([\s\S]*?)<\/tr>/g) || [])) {
-    const tds = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => m[1].replace(/<[^>]+>/g, '').trim());
-    const start = /\d{2}\/\d{2}\/\d{4}/.test(tds[0]) ? 1 : 0;
+    const tds = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)]
+      .map(m => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, '').trim());
+    // Chart grid rows have a leading date cell before the open/jodi/close triples.
+    const start = tds.length % 3 === 1 ? 1 : 0;
     for (let i = start; i + 2 < tds.length; i += 3) {
       const [o, j, c] = [tds[i], tds[i + 1], tds[i + 2]];
       if (/^\d{3}$/.test(o) && /^\d{2}$/.test(j) && /^\d{3}$/.test(c))
